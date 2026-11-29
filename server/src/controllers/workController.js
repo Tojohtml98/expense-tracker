@@ -36,8 +36,12 @@ export const getWork = async (req, res) => {
 };
 
 // ---- clientes / proyectos ----
+const JOB_FIELDS = ['name', 'billing', 'fee'];
+const pickJob = (body = {}) =>
+  Object.fromEntries(JOB_FIELDS.filter((k) => body[k] !== undefined).map((k) => [k, body[k]]));
+
 export const createJob = async (req, res) => {
-  const job = await Job.create({ name: req.body?.name, owner: req.visitorId });
+  const job = await Job.create({ ...pickJob(req.body), owner: req.visitorId });
   res.status(201).json({ success: true, data: job });
 };
 
@@ -45,7 +49,7 @@ export const updateJob = async (req, res, next) => {
   if (!isId(req.params.id)) return next(new AppError('Job not found', 404));
   const job = await Job.findOneAndUpdate(
     { _id: req.params.id, owner: req.visitorId },
-    { name: req.body?.name },
+    pickJob(req.body),
     { returnDocument: 'after', runValidators: true }
   );
   if (!job) return next(new AppError('Job not found', 404));

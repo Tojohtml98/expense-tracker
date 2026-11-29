@@ -6,8 +6,18 @@ const pad = (n) => String(n).padStart(2, '0');
 
 export const QUOTE_STATUS_LABELS = { sent: 'Enviado', accepted: 'Aceptado', paid: 'Cobrado' };
 
-// Los 4 frentes con los que arranca (un toque y quedan creados)
-export const STARTER_JOBS = ['Kiosco Fran', 'Serapio', 'Streaming', 'Redes propias'];
+// Los 4 frentes con los que arranca (un toque y quedan creados, ya con cómo te pagan)
+export const STARTER_JOBS = [
+  { name: 'Kiosco Fran', billing: 'monthly', fee: 50000 },
+  { name: 'Serapio', billing: 'project' },
+  { name: 'Streaming', billing: 'none' },
+  { name: 'Redes propias', billing: 'none' },
+];
+
+export const BILLING_LABELS = { none: 'Solo horas', monthly: 'Fijo por mes', project: 'Por trabajo' };
+
+// Si el cronómetro corre más que esto, seguro te olvidaste de pararlo
+export const LONG_RUN_MS = 6 * 60 * 60 * 1000;
 
 export const monthOfDate = (date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}`;
 // Los presupuestos guardan una fecha de calendario (medianoche UTC): el mes sale del texto
@@ -38,25 +48,51 @@ const agreed = (q) => q.status === 'accepted' || q.status === 'paid';
 
 const perHour = (money, ms) => (ms > 0 && money > 0 ? money / (ms / HOUR) : null);
 
-// Valor de la hora por cliente = plata acordada ÷ horas dedicadas, del mes y en total
+// Lunes 00:00 local de la semana de `now`
+export function weekStart(now = Date.now()) {
+  const d = new Date(now);
+  d.setHours(0, 0, 0, 0);
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+  return d.getTime();
+}
+
+// Sin elegir todavía: si ya tiene presupuestos es "por trabajo", si no, la app pregunta
+export const billingOf = (job, quotes) =>
+  job.billing ?? (quotes.some((q) => q.job === job._id) ? 'project' : null);
+
+// Un resumen por frente, mostrando solo lo que le corresponde según cómo te paga:
+//  - none:    solo horas (streaming, redes propias)
+//  - monthly: fijo por mes → tu hora = fijo ÷ horas del mes; «Cobré» una vez por mes
+//  - project: presupuestos → tu hora = aceptado/cobrado del mes ÷ horas del mes
 export function workStats({ jobs, entries, quotes, month, now = Date.now() }) {
+  const monday = weekStart(now);
   const rows = jobs.map((job) => {
+    const billing = billingOf(job, quotes);
     const mine = entries.filter((e) => e.job === job._id);
-    const myQuotes = quotes.filter((q) => q.job === job._id && agreed(q));
     const msMonth = mine
       .filter((e) => monthOfDate(new Date(e.start)) === month)
       .reduce((sum, e) => sum + entryMs(e, now), 0);
-    const msTotal = mine.reduce((sum, e) => sum + entryMs(e, now), 0);
-    const earnedMonth = myQuotes.filter((q) => monthOfDay(q.date) === month).reduce((s, q) => s + q.amount, 0);
-    const earnedTotal = myQuotes.reduce((s, q) => s + q.amount, 0);
+    const msWeek = mine
+      .filter((e) => new Date(e.start).getTime() >= monday)
+      .reduce((sum, e) => sum + entryMs(e, now), 0);
+    const myQuotes = quotes.filter((q) => q.job === job._id);
+    const thisMonth = myQuotes.filter((q) => monthOfDay(q.date) === month);
+
+    let agreedMonth = 0;
+    if (billing === 'monthly') agreedMonth = job.fee ?? 0;
+    if (billing === 'project') agreedMonth = thisMonth.filter(agreed).reduce((s, q) => s + q.amount, 0);
+
     return {
       job,
+      billing,
       msMonth,
-      msTotal,
-      earnedMonth,
-      earnedTotal,
-      perHourMonth: perHour(earnedMonth, msMonth),
-      perHourTotal: perHour(earnedTotal, msTotal),
+      msWeek,
+      agreedMonth,
+      perHourMonth: billing === 'none' ? null : perHour(agreedMonth, msMonth),
+      // Mensual: el cobro de este mes (si ya tocaste «Cobré»)
+      paidThisMonth: thisMonth.find((q) => q.status === 'paid') ?? null,
+      // Por trabajo: los de este mes y los viejos que todavía no se cobraron
+      quotes: myQuotes.filter((q) => monthOfDay(q.date) === month || q.status !== 'paid'),
     };
   });
 
@@ -65,8 +101,7 @@ export function workStats({ jobs, entries, quotes, month, now = Date.now() }) {
     rows,
     msMonth: rows.reduce((s, r) => s + r.msMonth, 0),
     paidMonth: sum(quotes.filter((q) => q.status === 'paid' && q.paidAt && monthOfDate(new Date(q.paidAt)) === month)),
-    toCollect: sum(quotes.filter((q) => q.status === 'accepted')),
-    pending: sum(quotes.filter((q) => q.status === 'sent')),
+    owed: sum(quotes.filter((q) => q.status === 'accepted')),
   };
 }
 

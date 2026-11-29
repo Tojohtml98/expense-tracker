@@ -807,44 +807,6 @@
 .work-header h2::first-letter { text-transform: uppercase; }
 .work-header p { margin: 0.3rem 0 0; font-size: 0.88rem; color: var(--fg-muted); }
 
-.work-boxes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6rem; margin-bottom: 1rem; }
-
-/* Fila por cliente: nombre | horas | plata | tu hora | borrar */
-.work-rows { list-style: none; margin: 0; padding: 0; }
-.work-rows li {
-  display: grid;
-  grid-template-columns: minmax(0, 1.6fr) repeat(3, minmax(0, 1fr)) auto;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.85rem 0;
-  border-bottom: 1px solid var(--border);
-}
-.work-rows li:last-child { border-bottom: 0; }
-.work-row-name { display: flex; flex-direction: column; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
-.work-row-name small { font-size: 0.78rem; font-weight: 450; color: var(--fg-dim); }
-.work-row-stat { display: flex; flex-direction: column; font-weight: 650; font-variant-numeric: tabular-nums; }
-.work-row-stat small {
-  font-size: 0.68rem;
-  font-weight: 650;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-  color: var(--fg-dim);
-}
-.work-row-rate { color: var(--accent-hover); }
-.work-row-rate.is-empty { color: var(--fg-dim); }
-.work-row-actions { display: flex; align-items: center; gap: 0.25rem; justify-content: flex-end; }
-.work-danger {
-  height: 2rem;
-  padding: 0 0.7rem;
-  border: 0;
-  border-radius: 8px;
-  background: var(--danger);
-  color: #fff;
-  font-size: 0.8rem;
-  font-weight: 650;
-  cursor: pointer;
-}
-
 /* Formularios en una fila */
 .work-form {
   display: grid;
@@ -854,7 +816,6 @@
   margin-bottom: 0.5rem;
   border-bottom: 1px solid var(--border);
 }
-.work-form-quote { grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1fr) auto; }
 .work-form-hours { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 0.8fr) auto; }
 .work-form button {
   height: 2.6rem;
@@ -883,45 +844,14 @@
 }
 .work-list li:last-child { border-bottom: 0; }
 
-/* Estado del presupuesto como pastilla */
-.work-status {
-  height: 2rem;
-  padding: 0 0.6rem;
-  border-radius: 999px;
-  border: 1px solid var(--border-strong);
-  background: var(--surface-2);
-  font-size: 0.82rem;
-  font-weight: 650;
-  cursor: pointer;
-}
-.work-status.is-accepted { background: oklch(0.95 0.05 85); border-color: oklch(0.82 0.09 80); color: oklch(0.45 0.1 70); }
-.work-status.is-paid { background: var(--accent-soft); border-color: oklch(0.82 0.06 160); color: var(--accent-hover); }
-.work-status:disabled { opacity: 0.6; cursor: progress; }
-
 @media (max-width: 720px) {
-  .work-form-quote, .work-form-hours { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  .work-field-wide, .work-form button { grid-column: 1 / -1; }
+  .work-form-hours { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .work-form button { grid-column: 1 / -1; }
   .work-form-hours .planned-field:first-child { grid-column: 1 / -1; }
 }
 @media (max-width: 480px) {
   .timer { padding: 1.25rem; border-radius: var(--radius); }
   .work-card { padding: 1.15rem; }
-  .work-boxes { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  .work-boxes > div:first-child { grid-column: 1 / -1; }
-  .work-boxes .planned-box-result { grid-column: auto; }
-  .work-boxes strong { font-size: 1.15rem; }
-  .work-rows li {
-    grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
-    grid-template-areas:
-      'name name name actions'
-      'h money rate rate';
-    row-gap: 0.45rem;
-  }
-  .work-row-name { grid-area: name; }
-  .work-row-stat:nth-child(2) { grid-area: h; }
-  .work-row-stat:nth-child(3) { grid-area: money; }
-  .work-row-rate { grid-area: rate; }
-  .work-row-actions { grid-area: actions; }
   .work-list li {
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas: 'desc amount' 'actions actions';
@@ -932,4 +862,151 @@
   .work-list .planned-actions { grid-area: actions; justify-content: flex-end; }
   /* Horas: solo la cruz, entra en la misma fila */
   .work-list-hours li { grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: 'desc amount actions'; }
+}
+
+/* ---- Mis frentes: una tarjeta por cliente/proyecto ---- */
+.fronts { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.75rem; }
+.front {
+  padding: 1.1rem 1.2rem;
+  border-radius: 14px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+.front.is-unset { border-style: dashed; border-color: var(--accent); background: var(--accent-soft); }
+.front-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; }
+.front-head h3 { margin: 0; font-size: 1.1rem; font-weight: 700; letter-spacing: -0.02em; }
+.front-badge {
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--fg-muted);
+}
+.front-edit { margin-left: auto; }
+.front-hours { margin: 0.35rem 0 0; font-size: 0.92rem; color: var(--fg-muted); }
+.front-hours strong { color: var(--fg); font-variant-numeric: tabular-nums; }
+
+.front-rate {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: baseline;
+  column-gap: 0.6rem;
+  margin: 0.85rem 0 0.75rem;
+}
+.front-rate span {
+  font-size: 0.72rem;
+  font-weight: 650;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--fg-dim);
+}
+.front-rate strong { font-size: 1.5rem; font-weight: 750; letter-spacing: -0.03em; color: var(--accent-hover); font-variant-numeric: tabular-nums; }
+.front-rate small { grid-column: 1 / -1; font-size: 0.8rem; color: var(--fg-muted); }
+
+.front-action,
+.front-done {
+  min-height: 2.3rem;
+  padding: 0 1rem;
+  border-radius: 10px;
+  font-size: 0.88rem;
+  font-weight: 650;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.front-action { border: 0; background: var(--accent); color: #fff; }
+.front-action:hover:not(:disabled) { background: var(--accent-hover); }
+.front-done { border: 1px solid oklch(0.82 0.06 160); background: var(--accent-soft); color: var(--accent-hover); }
+.front-action:disabled, .front-done:disabled { opacity: 0.55; cursor: not-allowed; }
+.front-link {
+  padding: 0.3rem 0.2rem;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.front-link:hover { text-decoration: underline; }
+.front-link-danger { color: var(--danger); }
+
+/* Presupuestos adentro de la tarjeta */
+.front-quotes { display: grid; gap: 0.5rem; margin-top: 0.25rem; }
+.front-quote {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.65rem 0.75rem;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+.front-quote-desc { display: flex; flex-direction: column; min-width: 0; font-weight: 550; overflow-wrap: anywhere; }
+.front-quote-desc small { font-size: 0.78rem; font-weight: 450; color: var(--fg-dim); }
+.front-quote.is-sent .front-quote-desc small { color: oklch(0.5 0.1 70); }
+.front-quote strong { font-variant-numeric: tabular-nums; }
+.front-quote .front-action, .front-quote .front-done { min-height: 2rem; padding: 0 0.8rem; font-size: 0.82rem; }
+.front-quote-form { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto auto; gap: 0.5rem; align-items: center; }
+.front-quote-form input,
+.front-fee input {
+  height: 2.4rem;
+  width: 100%;
+  padding: 0 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.front-quote-form input:focus, .front-fee input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.front-quotes > .front-link { justify-self: start; }
+
+/* Elegir cómo te paga */
+.front-chooser { margin-top: 0.85rem; }
+.front-chooser > p { margin: 0 0 0.6rem; font-weight: 650; }
+.front-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
+.front-options button {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.7rem 0.8rem;
+  text-align: left;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  background: var(--surface);
+  font-weight: 650;
+  cursor: pointer;
+}
+.front-options button small { font-size: 0.76rem; font-weight: 450; color: var(--fg-muted); }
+.front-options button.is-active { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); background: var(--accent-soft); }
+.front-fee { margin-top: 0.75rem; max-width: 14rem; }
+.front-chooser-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.9rem; margin-top: 0.8rem; }
+
+/* Aviso: cronómetro olvidado */
+.timer-warn {
+  flex-basis: 100%;
+  margin: 0.75rem 0 0;
+  padding: 0.6rem 0.8rem;
+  border-radius: 10px;
+  background: oklch(0.85 0.12 80 / 0.2);
+  color: oklch(0.93 0.08 85);
+  font-size: 0.88rem;
+}
+.timer-warn button {
+  margin-left: 0.25rem;
+  border: 0;
+  background: transparent;
+  color: oklch(0.97 0.01 165);
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+@media (max-width: 560px) {
+  .front { padding: 1rem; }
+  .front-options { grid-template-columns: 1fr; }
+  .front-quote { grid-template-columns: minmax(0, 1fr) auto; }
+  .front-quote .front-action, .front-quote .front-done { grid-column: 1; justify-self: start; }
+  .front-quote-form { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .front-quote-form input:first-child { grid-column: 1 / -1; }
 }

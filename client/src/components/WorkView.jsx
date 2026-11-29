@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { formatDay, formatMoney as money, todayLocal } from '../money.js';
 import { currentMonth } from '../constants.js';
 import {
+  BILLING_LABELS,
+  LONG_RUN_MS,
   QUOTE_STATUS_LABELS,
   STARTER_JOBS,
   entryMs,
@@ -51,7 +53,7 @@ function useNow(active) {
   return now;
 }
 
-function TimerCard({ jobs, running, now, todayMs, onStart, onStop, onAddJob, onAddStarters }) {
+function TimerCard({ jobs, running, now, todayMs, onStart, onStop, onDiscard, onAddJob, onAddStarters }) {
   const [busy, run] = useBusy();
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState('');
@@ -76,6 +78,14 @@ function TimerCard({ jobs, running, now, todayMs, onStart, onStop, onAddJob, onA
           <button type="button" className="timer-stop" onClick={() => run('stop', onStop)} disabled={busy === 'stop'}>
             Terminé
           </button>
+          {entryMs(running, now) > LONG_RUN_MS && (
+            <p className="timer-warn">
+              Lleva más de 6 horas: ¿te olvidaste de pararlo?{' '}
+              <button type="button" onClick={() => run('discard', () => onDiscard(running._id))} disabled={busy === 'discard'}>
+                Sí, descartar este tramo
+              </button>
+            </p>
+          )}
         </div>
       ) : (
         <p className="timer-question">{jobs.length ? '¿En qué vas a trabajar?' : 'Primero, tus clientes y proyectos'}</p>
@@ -85,7 +95,7 @@ function TimerCard({ jobs, running, now, todayMs, onStart, onStop, onAddJob, onA
         <div className="timer-starters">
           <button type="button" className="timer-primary" disabled={busy === 'starters'}
             onClick={() => run('starters', () => onAddStarters(STARTER_JOBS))}>
-            Crear mis 4: {STARTER_JOBS.join(', ')}
+            Crear mis 4: {STARTER_JOBS.map((j) => j.name).join(', ')}
           </button>
           <small>Después podés sumar o borrar los que quieras.</small>
         </div>
@@ -123,162 +133,207 @@ function TimerCard({ jobs, running, now, todayMs, onStart, onStop, onAddJob, onA
   );
 }
 
-function SummaryCard({ stats, onRemoveJob }) {
-  const [confirm, setConfirm] = useState(null);
+function BillingChooser({ job, onSave, onRemove, onCancel }) {
+  const [billing, setBilling] = useState(job.billing ?? null);
+  const [fee, setFee] = useState(job.fee ? String(job.fee) : '');
+  const [confirm, setConfirm] = useState(false);
   const [busy, run] = useBusy();
+  const ready = billing && (billing !== 'monthly' || Number(fee) > 0);
+
+  const save = (e) => {
+    e.preventDefault();
+    run('save', () => onSave({ billing, fee: billing === 'monthly' ? Number(fee) : null }));
+  };
 
   return (
-    <section className="work-card" aria-labelledby="work-month-title">
-      <header className="work-header">
-        <h2 id="work-month-title">Este mes · {monthName()}</h2>
-        <p>Valor de tu hora = lo que te pagan (aceptado o cobrado) ÷ las horas que le dedicaste.</p>
-      </header>
-
-      <div className="work-boxes">
-        <div className="planned-box">
-          <span className="planned-box-label">Horas</span>
-          <strong>{formatHours(stats.msMonth)}</strong>
-          <small>trabajadas este mes</small>
-        </div>
-        <div className="planned-box planned-box-result">
-          <span className="planned-box-label">Cobrado</span>
-          <strong>{formatMoney(stats.paidMonth)}</strong>
-          <small>entra en «Mi plata»</small>
-        </div>
-        <div className="planned-box">
-          <span className="planned-box-label">A cobrar</span>
-          <strong>{formatMoney(stats.toCollect)}</strong>
-          <small>{stats.pending > 0 ? `+ ${formatMoney(stats.pending)} enviados` : 'aceptados sin cobrar'}</small>
-        </div>
+    <form className="front-chooser" onSubmit={save}>
+      <p>¿Cómo te paga {job.name}?</p>
+      <div className="front-options" role="radiogroup" aria-label={`Cómo te paga ${job.name}`}>
+        {Object.entries(BILLING_LABELS).map(([value, label]) => (
+          <button key={value} type="button" role="radio" aria-checked={billing === value}
+            className={billing === value ? 'is-active' : ''} onClick={() => setBilling(value)}>
+            {label}
+            <small>{BILLING_HINTS[value]}</small>
+          </button>
+        ))}
       </div>
-
-      {stats.rows.length > 0 && (
-        <ul className="work-rows">
-          {stats.rows.map((r) => (
-            <li key={r.job._id}>
-              <span className="work-row-name">
-                {r.job.name}
-                <small>Total: {formatHours(r.msTotal)} · {formatMoney(r.earnedTotal)}</small>
-              </span>
-              <span className="work-row-stat">
-                <small>Horas</small>
-                {formatHours(r.msMonth)}
-              </span>
-              <span className="work-row-stat">
-                <small>Plata</small>
-                {formatMoney(r.earnedMonth)}
-              </span>
-              <span className={`work-row-stat work-row-rate ${r.perHourMonth ? '' : 'is-empty'}`}>
-                <small>Tu hora</small>
-                {r.perHourMonth ? formatMoney(r.perHourMonth) : '—'}
-              </span>
-              <span className="work-row-actions">
-                {confirm === r.job._id ? (
-                  <>
-                    <button type="button" className="work-danger" disabled={busy === r.job._id}
-                      onClick={() => run(r.job._id, () => onRemoveJob(r.job._id))}>
-                      Borrar todo
-                    </button>
-                    <button type="button" className="planned-remove" onClick={() => setConfirm(null)} aria-label="No borrar">
-                      <CloseIcon />
-                    </button>
-                  </>
-                ) : (
-                  <button type="button" className="planned-remove" onClick={() => setConfirm(r.job._id)}
-                    aria-label={`Borrar ${r.job.name}`} title="Borra el cliente con sus horas y presupuestos">
-                    <CloseIcon />
-                  </button>
-                )}
-              </span>
-            </li>
-          ))}
-        </ul>
+      {billing === 'monthly' && (
+        <label className="planned-field front-fee">
+          <span>Cuánto por mes</span>
+          <input type="number" inputMode="decimal" min="1" step="1" value={fee} required autoFocus
+            onChange={(e) => setFee(e.target.value)} placeholder="50000" />
+        </label>
       )}
-    </section>
+      <div className="front-chooser-actions">
+        <button type="submit" className="front-action" disabled={!ready || busy === 'save'}>Listo</button>
+        {onCancel && <button type="button" className="front-link" onClick={onCancel}>Cancelar</button>}
+        {onRemove && (confirm ? (
+          <button type="button" className="work-danger" disabled={busy === 'del'} onClick={() => run('del', onRemove)}>
+            Sí, borrar {job.name} con sus horas
+          </button>
+        ) : (
+          <button type="button" className="front-link front-link-danger" onClick={() => setConfirm(true)}>Borrar</button>
+        ))}
+      </div>
+    </form>
   );
 }
 
-function QuotesCard({ jobs, quotes, onAdd, onStatus, onRemove }) {
-  const empty = { job: '', description: '', amount: '', month: currentMonth() };
-  const [form, setForm] = useState(empty);
+const BILLING_HINTS = {
+  none: 'No cobrás, solo contás horas',
+  monthly: 'Te paga lo mismo cada mes',
+  project: 'Pasás presupuesto por cada trabajo',
+};
+
+const NEXT_STATUS = {
+  sent: { to: 'accepted', label: 'Aceptó' },
+  accepted: { to: 'paid', label: 'Cobré' },
+  paid: { to: 'accepted', label: '✓ Cobrado' },
+};
+
+function ProjectQuotes({ job, quotes, month, onAdd, onStatus, onRemove }) {
+  const [adding, setAdding] = useState(false);
+  const [form, setForm] = useState({ description: '', amount: '' });
   const [busy, run] = useBusy();
-  const names = Object.fromEntries(jobs.map((j) => [j._id, j.name]));
-  const change = (e) => setForm({ ...form, [e.target.name]: e.target.value });
-  const job = form.job || jobs[0]?._id || '';
 
   const submit = async (e) => {
     e.preventDefault();
     const ok = await run('new', () =>
-      onAdd({ job, description: form.description, amount: Number(form.amount), date: `${form.month}-01` })
+      onAdd({ job: job._id, description: form.description, amount: Number(form.amount), date: `${month}-01` })
     );
-    if (ok) setForm({ ...empty, job });
+    if (ok) {
+      setForm({ description: '', amount: '' });
+      setAdding(false);
+    }
   };
 
   return (
-    <section className="work-card" aria-labelledby="quotes-title">
-      <header className="work-header">
-        <h2 id="quotes-title">Presupuestos</h2>
-        <p>Enviado → Aceptado → Cobrado. Al marcarlo cobrado, suma en «Mi plata».</p>
-      </header>
-
-      {jobs.length > 0 && (
-        <form className="work-form work-form-quote" onSubmit={submit}>
-          <label className="planned-field">
-            <span>Cliente</span>
-            <select name="job" value={job} onChange={change}>
-              {jobs.map((j) => <option key={j._id} value={j._id}>{j.name}</option>)}
-            </select>
-          </label>
-          <label className="planned-field work-field-wide">
-            <span>Qué</span>
-            <input name="description" value={form.description} onChange={change} maxLength={100}
-              placeholder="Ej: redes diciembre, web + carta" required />
-          </label>
-          <label className="planned-field">
-            <span>Monto</span>
-            <input name="amount" type="number" inputMode="decimal" min="0.01" step="0.01"
-              value={form.amount} onChange={change} placeholder="0" required />
-          </label>
-          <label className="planned-field">
-            <span>Mes</span>
-            <input name="month" type="month" value={form.month} onChange={change} required />
-          </label>
-          <button type="submit" disabled={busy === 'new'}>{busy === 'new' ? 'Agregando…' : 'Agregar'}</button>
+    <div className="front-quotes">
+      {quotes.map((q) => (
+        <div key={q._id} className={`front-quote is-${q.status}`}>
+          <span className="front-quote-desc">
+            {q.description}
+            <small>{QUOTE_STATUS_LABELS[q.status]}{q.status === 'sent' ? ' · esperando respuesta' : ''}</small>
+          </span>
+          <strong>{formatMoney(q.amount)}</strong>
+          <button type="button" className={q.status === 'paid' ? 'front-done' : 'front-action'} disabled={busy === q._id}
+            onClick={() => run(q._id, () => onStatus(q._id, NEXT_STATUS[q.status].to))}
+            title={q.status === 'paid' ? 'Tocalo si lo marcaste por error' : undefined}>
+            {NEXT_STATUS[q.status].label}
+          </button>
+          <button type="button" className="planned-remove" disabled={busy === q._id}
+            onClick={() => run(q._id, () => onRemove(q._id))} aria-label={`Borrar «${q.description}»`}>
+            <CloseIcon />
+          </button>
+        </div>
+      ))}
+      {adding ? (
+        <form className="front-quote-form" onSubmit={submit}>
+          <input value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })}
+            maxLength={100} placeholder="Qué: cartel + mantenimiento" aria-label="Qué incluye" required autoFocus />
+          <input type="number" inputMode="decimal" min="0.01" step="0.01" value={form.amount}
+            onChange={(e) => setForm({ ...form, amount: e.target.value })} placeholder="Monto" aria-label="Monto" required />
+          <button type="submit" className="front-action" disabled={busy === 'new'}>Agregar</button>
+          <button type="button" className="front-link" onClick={() => setAdding(false)}>Cancelar</button>
         </form>
-      )}
-
-      {quotes.length === 0 ? (
-        <p className="list-status">{jobs.length ? 'Todavía no cargaste presupuestos.' : 'Creá un cliente arriba para cargar presupuestos.'}</p>
       ) : (
-        <ul className="work-list">
-          {quotes.map((q) => (
-            <li key={q._id}>
-              <span className="planned-desc">
-                {q.description}
-                <small>{names[q.job]} · {formatMonth(q.date)}</small>
-              </span>
-              <span className="planned-amount">{formatMoney(q.amount)}</span>
-              <span className="planned-actions">
-                <select className={`work-status is-${q.status}`} value={q.status} disabled={busy === q._id}
-                  onChange={(e) => run(q._id, () => onStatus(q._id, e.target.value))}
-                  aria-label={`Estado de «${q.description}»`}>
-                  {Object.entries(QUOTE_STATUS_LABELS).map(([v, label]) => <option key={v} value={v}>{label}</option>)}
-                </select>
-                <button type="button" className="planned-remove" disabled={busy === q._id}
-                  onClick={() => run(q._id, () => onRemove(q._id))} aria-label={`Borrar «${q.description}»`}>
-                  <CloseIcon />
-                </button>
-              </span>
-            </li>
+        <button type="button" className="front-link" onClick={() => setAdding(true)}>+ Nuevo presupuesto</button>
+      )}
+    </div>
+  );
+}
+
+function Front({ row, month, onUpdateJob, onRemoveJob, onAddQuote, onQuoteStatus, onRemoveQuote }) {
+  const { job, billing } = row;
+  const [editing, setEditing] = useState(false);
+  const [busy, run] = useBusy();
+  const choosing = billing === null || editing;
+  const save = async (changes) => {
+    await onUpdateJob(job._id, changes);
+    setEditing(false);
+  };
+
+  return (
+    <li className={`front is-${billing ?? 'unset'}`}>
+      <div className="front-head">
+        <h3>{job.name}</h3>
+        {billing && (
+          <span className="front-badge">
+            {billing === 'monthly' ? `${formatMoney(job.fee ?? 0)} por mes` : BILLING_LABELS[billing]}
+          </span>
+        )}
+        {billing && !editing && (
+          <button type="button" className="front-link front-edit" onClick={() => setEditing(true)}>Cambiar</button>
+        )}
+      </div>
+
+      <p className="front-hours">
+        <strong>{formatHours(row.msMonth)}</strong> este mes · {formatHours(row.msWeek)} esta semana
+      </p>
+
+      {choosing ? (
+        <BillingChooser job={{ ...job, billing }} onSave={save}
+          onCancel={billing ? () => setEditing(false) : undefined} onRemove={() => onRemoveJob(job._id)} />
+      ) : (
+        <>
+          {billing !== 'none' && (
+            <p className="front-rate">
+              <span>Tu hora</span>
+              <strong>{row.perHourMonth ? formatMoney(row.perHourMonth) : '—'}</strong>
+              <small>
+                {row.agreedMonth > 0
+                  ? `${formatMoney(row.agreedMonth)} ÷ ${formatHours(row.msMonth)}`
+                  : 'Aparece cuando tengas un presupuesto aceptado este mes'}
+              </small>
+            </p>
+          )}
+
+          {billing === 'monthly' && (row.paidThisMonth ? (
+            <button type="button" className="front-done" disabled={busy === 'pay'}
+              onClick={() => run('pay', () => onRemoveQuote(row.paidThisMonth._id))}
+              title="Tocalo si lo marcaste por error">
+              ✓ Cobrado {monthName()}
+            </button>
+          ) : (
+            <button type="button" className="front-action" disabled={busy === 'pay' || !job.fee}
+              onClick={() => run('pay', () => onAddQuote({
+                job: job._id, description: `Mes de ${monthName()}`, amount: job.fee, date: `${month}-01`, status: 'paid',
+              }))}>
+              Cobré {monthName()} ({formatMoney(job.fee ?? 0)})
+            </button>
           ))}
+
+          {billing === 'project' && (
+            <ProjectQuotes job={job} quotes={row.quotes} month={month}
+              onAdd={onAddQuote} onStatus={onQuoteStatus} onRemove={onRemoveQuote} />
+          )}
+        </>
+      )}
+    </li>
+  );
+}
+
+function FrontsCard({ stats, month, ...actions }) {
+  const parts = [`${formatHours(stats.msMonth)} trabajadas`];
+  if (stats.paidMonth > 0) parts.push(`cobraste ${formatMoney(stats.paidMonth)}`);
+  if (stats.owed > 0) parts.push(`te deben ${formatMoney(stats.owed)}`);
+
+  return (
+    <section className="work-card" aria-labelledby="fronts-title">
+      <header className="work-header">
+        <h2 id="fronts-title">Mis frentes · {monthName()}</h2>
+        <p>{parts.join(' · ')}</p>
+      </header>
+      {stats.rows.length === 0 ? (
+        <p className="list-status">Creá tus frentes arriba, en el cronómetro.</p>
+      ) : (
+        <ul className="fronts">
+          {stats.rows.map((r) => <Front key={r.job._id} row={r} month={month} {...actions} />)}
         </ul>
       )}
     </section>
   );
 }
-
-const MONTH_YEAR_FMT = new Intl.DateTimeFormat('es-AR', { month: 'long', year: 'numeric', timeZone: 'UTC' });
-const formatMonth = (isoDate) => MONTH_YEAR_FMT.format(new Date(isoDate));
 
 function HoursCard({ jobs, entries, now, onAdd, onRemove }) {
   const empty = { job: '', day: todayLocal(), hours: '' };
@@ -368,10 +423,10 @@ export function WorkView({ work, onMoneyChange }) {
   return (
     <>
       <TimerCard jobs={work.jobs} running={running} now={now} todayMs={todayMs}
-        onStart={work.start} onStop={work.stop} onAddJob={work.addJob} onAddStarters={work.addJobs} />
-      <SummaryCard stats={stats} onRemoveJob={withMoney(work.removeJob)} />
-      <QuotesCard jobs={work.jobs} quotes={work.quotes} onAdd={withMoney(work.addQuote)}
-        onStatus={withMoney(work.setQuoteStatus)} onRemove={withMoney(work.removeQuote)} />
+        onStart={work.start} onStop={work.stop} onDiscard={work.removeEntry} onAddJob={work.addJob} onAddStarters={work.addJobs} />
+      <FrontsCard stats={stats} month={month} onUpdateJob={work.updateJob} onRemoveJob={withMoney(work.removeJob)}
+        onAddQuote={withMoney(work.addQuote)} onQuoteStatus={withMoney(work.setQuoteStatus)}
+        onRemoveQuote={withMoney(work.removeQuote)} />
       <HoursCard jobs={work.jobs} entries={work.entries} now={now} onAdd={work.addEntry} onRemove={work.removeEntry} />
     </>
   );

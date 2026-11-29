@@ -26,6 +26,17 @@ describe('trabajos: clientes', () => {
     expect((await as(A).post('/api/work/jobs', { name: 'x'.repeat(41) })).status).toBe(400);
   });
 
+  it('stores how the job pays: only hours, fixed per month or per project', async () => {
+    const res = await as(A).post('/api/work/jobs', { name: 'Kiosco Fran', billing: 'monthly', fee: 50000 });
+    expect(res.body.data).toMatchObject({ billing: 'monthly', fee: 50000 });
+    const job = await newJob('Streaming');
+    expect(job.billing).toBeNull();
+    const upd = await as(A).patch(`/api/work/jobs/${job._id}`, { billing: 'none' });
+    expect(upd.body.data.billing).toBe('none');
+    expect((await as(A).patch(`/api/work/jobs/${job._id}`, { billing: 'gratis' })).status).toBe(400);
+    expect((await as(A).patch(`/api/work/jobs/${job._id}`, { fee: -1 })).status).toBe(400);
+  });
+
   it('deleting a job deletes its hours and quotes', async () => {
     const job = await newJob('Fran');
     await as(A).post('/api/work/timer/start', { job: job._id });

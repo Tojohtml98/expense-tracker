@@ -64,8 +64,8 @@ export function useWork() {
   });
 
   // Uno por uno para que queden en el orden en que se crean
-  const addJobs = run(async (names) => {
-    for (const name of names) await api.createJob(name);
+  const addJobs = run(async (list) => {
+    for (const job of list) await api.createJob(job);
   });
 
   return {
@@ -77,6 +77,7 @@ export function useWork() {
     stop,
     addJob: run(api.createJob),
     addJobs,
+    updateJob: run(api.updateJob),
     removeJob: run(api.deleteJob),
     addEntry: run(api.createEntry),
     removeEntry: run(api.deleteEntry),

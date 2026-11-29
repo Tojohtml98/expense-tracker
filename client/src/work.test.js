@@ -1,10 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { formatClock, formatHours, manualRange, runningEntry, workStats } from './work.js';
+import { billingOf, formatClock, formatHours, manualRange, runningEntry, weekStart, workStats } from './work.js';
 
 const H = 60 * 60 * 1000;
 const at = (s) => new Date(s).toISOString();
-const fran = { _id: 'f', name: 'Kiosco Fran' };
-const serapio = { _id: 's', name: 'Serapio' };
 
 describe('formatos', () => {
   it('formats hours', () => {
@@ -18,42 +16,60 @@ describe('formatos', () => {
 });
 
 describe('workStats', () => {
+  const fran = { _id: 'f', name: 'Kiosco Fran', billing: 'monthly', fee: 50000 };
+  const serapio = { _id: 's', name: 'Serapio', billing: 'project' };
+  const stream = { _id: 't', name: 'Streaming', billing: 'none' };
   const entries = [
-    { _id: '1', job: 'f', start: at('2026-12-02T10:00:00'), end: at('2026-12-02T14:00:00') }, // 4 h
-    { _id: '2', job: 'f', start: at('2026-12-05T10:00:00'), end: at('2026-12-05T16:00:00') }, // 6 h
+    { _id: '1', job: 'f', start: at('2026-12-02T10:00:00'), end: at('2026-12-02T14:00:00') }, // 4 h, semana anterior
+    { _id: '2', job: 'f', start: at('2026-12-08T10:00:00'), end: at('2026-12-08T16:00:00') }, // 6 h, esta semana
     { _id: '3', job: 'f', start: at('2026-11-20T10:00:00'), end: at('2026-11-20T12:00:00') }, // otro mes
-    { _id: '4', job: 's', start: at('2026-12-06T10:00:00'), end: null }, // corriendo
+    { _id: '4', job: 's', start: at('2026-12-09T10:00:00'), end: at('2026-12-09T14:00:00') }, // 4 h
+    { _id: '5', job: 't', start: at('2026-12-09T20:00:00'), end: null }, // corriendo
   ];
   const quotes = [
-    { _id: 'a', job: 'f', amount: 50000, status: 'paid', date: '2026-12-01T00:00:00.000Z', paidAt: at('2026-12-03T12:00:00') },
-    { _id: 'b', job: 's', amount: 600000, status: 'accepted', date: '2026-11-01T00:00:00.000Z', paidAt: null },
-    { _id: 'c', job: 's', amount: 90000, status: 'sent', date: '2026-12-01T00:00:00.000Z', paidAt: null },
+    { _id: 'a', job: 's', amount: 100000, status: 'accepted', date: '2026-12-01T00:00:00.000Z', paidAt: null },
+    { _id: 'b', job: 's', amount: 90000, status: 'sent', date: '2026-12-01T00:00:00.000Z', paidAt: null },
+    { _id: 'c', job: 's', amount: 600000, status: 'paid', date: '2026-10-01T00:00:00.000Z', paidAt: at('2026-10-20T12:00:00') },
   ];
-  const now = new Date('2026-12-06T11:30:00').getTime();
-  const stats = workStats({ jobs: [fran, serapio], entries, quotes, month: '2026-12', now });
+  const now = new Date('2026-12-09T21:30:00').getTime(); // miércoles
+  const stats = workStats({ jobs: [fran, serapio, stream], entries, quotes, month: '2026-12', now });
+  const [f, s, t] = stats.rows;
 
-  it('value of the hour = agreed money of the month ÷ hours of the month', () => {
-    const f = stats.rows[0];
-    expect(f.msMonth).toBe(10 * H);
-    expect(f.earnedMonth).toBe(50000);
-    expect(f.perHourMonth).toBe(5000);
-    expect(f.perHourTotal).toBe(50000 / 12);
+  it('fixed per month: your hour = fee ÷ hours of the month, even before charging', () => {
+    expect(f).toMatchObject({ msMonth: 10 * H, msWeek: 6 * H, agreedMonth: 50000, perHourMonth: 5000, paidThisMonth: null });
   });
 
-  it('counts the running timer up to now and ignores quotes only sent', () => {
-    const s = stats.rows[1];
-    expect(s.msMonth).toBe(1.5 * H);
-    expect(s.earnedMonth).toBe(0);
-    expect(s.perHourMonth).toBeNull();
-    expect(s.earnedTotal).toBe(600000);
+  it('per project: only accepted or paid quotes of the month count; old paid ones are hidden', () => {
+    expect(s).toMatchObject({ agreedMonth: 100000, perHourMonth: 25000 });
+    expect(s.quotes.map((q) => q._id)).toEqual(['a', 'b']);
+  });
+
+  it('only hours: no money, counts the running timer up to now', () => {
+    expect(t).toMatchObject({ msMonth: 1.5 * H, perHourMonth: null, agreedMonth: 0 });
   });
 
   it('month totals', () => {
-    expect(stats).toMatchObject({ msMonth: 11.5 * H, paidMonth: 50000, toCollect: 600000, pending: 90000 });
+    expect(stats).toMatchObject({ msMonth: 15.5 * H, paidMonth: 0, owed: 100000 });
+  });
+
+  it('a charged month is found', () => {
+    const paid = { _id: 'p', job: 'f', amount: 50000, status: 'paid', date: '2026-12-01T00:00:00.000Z', paidAt: at('2026-12-09T12:00:00') };
+    const again = workStats({ jobs: [fran], entries, quotes: [paid], month: '2026-12', now });
+    expect(again.rows[0].paidThisMonth._id).toBe('p');
+    expect(again.paidMonth).toBe(50000);
+  });
+
+  it('billing not chosen: per project if it has quotes, otherwise ask', () => {
+    expect(billingOf({ _id: 's', billing: null }, quotes)).toBe('project');
+    expect(billingOf({ _id: 'x', billing: null }, quotes)).toBeNull();
+  });
+
+  it('week starts on Monday', () => {
+    expect(new Date(weekStart(now)).getDate()).toBe(7);
   });
 
   it('finds the running entry', () => {
-    expect(runningEntry(entries)._id).toBe('4');
+    expect(runningEntry(entries)._id).toBe('5');
     expect(runningEntry([])).toBeNull();
   });
 });

@@ -62,7 +62,12 @@ export const plannedFromExpense = (expenseId) =>
 // ---- Trabajos: clientes, cronómetro, horas y presupuestos ----
 export const getWork = () => request('/work');
 
-export const createJob = (name) => request('/work/jobs', { method: 'POST', body: JSON.stringify({ name }) });
+// job: un nombre suelto o { name, billing, fee }
+export const createJob = (job) =>
+  request('/work/jobs', { method: 'POST', body: JSON.stringify(typeof job === 'string' ? { name: job } : job) });
+
+export const updateJob = (id, changes) =>
+  request(`/work/jobs/${id}`, { method: 'PATCH', body: JSON.stringify(changes) });
 
 export const deleteJob = (id) => request(`/work/jobs/${id}`, { method: 'DELETE' });
 

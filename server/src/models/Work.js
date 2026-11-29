@@ -4,6 +4,8 @@ import mongoose from 'mongoose';
 // Las cuentas (horas del mes, valor de la hora) se hacen en el cliente: son pocos
 // datos y así "este mes" es el mes del calendario de quien la usa, sin zonas horarias acá.
 
+export const BILLING = ['none', 'monthly', 'project'];
+
 const jobSchema = new mongoose.Schema(
   {
     owner: { type: String, required: true, immutable: true },
@@ -13,6 +15,15 @@ const jobSchema = new mongoose.Schema(
       required: [true, 'name is required'],
       maxlength: [40, 'name must be at most 40 characters'],
     },
+    // Cómo te paga: solo horas (streaming), fijo por mes (Fran) o por trabajo/presupuesto (Serapio).
+    // null = todavía no lo elegiste (la app te lo pregunta).
+    billing: {
+      type: String,
+      enum: { values: [...BILLING, null], message: '{VALUE} is not a valid billing' },
+      default: null,
+    },
+    // Monto fijo por mes (solo para billing = monthly)
+    fee: { type: Number, min: [0, 'fee must be positive'], max: [1e12, 'fee is too high'], default: null },
   },
   { timestamps: true }
 );

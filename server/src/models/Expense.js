@@ -8,6 +8,8 @@ const CATEGORIES = [
   'entertainment',
   'education',
   'other',
+  'sport',
+  'treats',
 ];
 
 const expenseSchema = new mongoose.Schema(

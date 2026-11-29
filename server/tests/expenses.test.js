@@ -24,6 +24,13 @@ describe('POST /api/expenses', () => {
     expect(res.body.data.category).toBe('food');
   });
 
+  it('accepts the new categories Deporte and Gustos', async () => {
+    for (const category of ['sport', 'treats']) {
+      const res = await api.post('/api/expenses').send({ ...validExpense, category });
+      expect(res.status).toBe(201);
+    }
+  });
+
   it('rejects an invalid category with 400', async () => {
     const res = await api
       .post('/api/expenses')

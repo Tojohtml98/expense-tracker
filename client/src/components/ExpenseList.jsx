@@ -1,4 +1,4 @@
-import { CATEGORIES, CATEGORY_LABELS } from '../constants.js';
+import { ALL_CATEGORIES, CATEGORY_LABELS } from '../constants.js';
 
 const formatAmount = (n) =>
   new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS' }).format(n);
@@ -15,7 +15,7 @@ export function ExpenseList({ expenses, category, onCategoryChange, onDelete, on
         <h2>Gastos del mes</h2>
         <select value={category} onChange={(e) => onCategoryChange(e.target.value)}>
           <option value="">Todas las categorías</option>
-          {CATEGORIES.map((cat) => (
+          {ALL_CATEGORIES.map((cat) => (
             <option key={cat} value={cat}>
               {CATEGORY_LABELS[cat]}
             </option>

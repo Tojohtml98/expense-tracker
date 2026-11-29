@@ -10,16 +10,16 @@ describe('ExpenseForm', () => {
     render(<ExpenseForm onAdd={onAdd} />);
 
     await user.type(screen.getByLabelText(/monto/i), '150.5');
-    await user.selectOptions(screen.getByLabelText(/categoría/i), 'transport');
-    await user.type(screen.getByLabelText(/descripción/i), 'Colectivo');
+    await user.selectOptions(screen.getByLabelText(/categoría/i), 'sport');
+    await user.type(screen.getByLabelText(/descripción/i), 'Pádel');
     await user.click(screen.getByRole('button', { name: /agregar/i }));
 
     await waitFor(() => expect(onAdd).toHaveBeenCalledTimes(1));
     expect(onAdd).toHaveBeenCalledWith(
       expect.objectContaining({
         amount: 150.5,
-        category: 'transport',
-        description: 'Colectivo',
+        category: 'sport',
+        description: 'Pádel',
       }),
     );
   });

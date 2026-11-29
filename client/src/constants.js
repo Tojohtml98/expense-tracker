@@ -1,22 +1,21 @@
-// Debe coincidir con el enum de categorías del backend (server/src/models/Expense.js)
-export const CATEGORIES = [
-  'food',
-  'transport',
-  'housing',
-  'health',
-  'entertainment',
-  'education',
-  'other',
-];
+// Las que se eligen al cargar un gasto, en este orden (pedido de Tomás 29/11)
+export const CATEGORIES = ['food', 'entertainment', 'sport', 'treats', 'other'];
+
+// Las de antes ya no se eligen, pero los gastos viejos se siguen viendo con su nombre.
+// Todas deben existir en el enum del backend (server/src/models/Expense.js).
+export const LEGACY_CATEGORIES = ['transport', 'housing', 'health', 'education'];
+export const ALL_CATEGORIES = [...CATEGORIES, ...LEGACY_CATEGORIES];
 
 export const CATEGORY_LABELS = {
-  food: 'Comida',
+  food: 'Compras del mes',
+  entertainment: 'Planes',
+  sport: 'Deporte',
+  treats: 'Gustos',
+  other: 'Otro',
   transport: 'Transporte',
   housing: 'Vivienda',
   health: 'Salud',
-  entertainment: 'Entretenimiento',
   education: 'Educación',
-  other: 'Otro',
 };
 
 export const currentMonth = () => {

@@ -686,3 +686,250 @@
   .planned-amount { grid-area: amount; align-self: start; }
   .planned-actions { grid-area: actions; justify-content: flex-end; }
 }
+
+/* ---- Pestañas Gastos / Trabajos ---- */
+.tabs {
+  display: inline-flex;
+  gap: 0.25rem;
+  margin-top: 1rem;
+  padding: 0.25rem;
+  border-radius: 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+.tabs button {
+  min-height: 2.4rem;
+  padding: 0 1.1rem;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--fg-muted);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 160ms var(--ease), color 160ms var(--ease);
+}
+.tabs button:hover { color: var(--fg); }
+.tabs button.is-active { background: var(--surface); color: var(--accent-hover); box-shadow: 0 1px 3px oklch(0.3 0.03 160 / 0.12); }
+
+/* ---- Cronómetro (misma piel oscura que «Mi plata») ---- */
+.timer {
+  margin-bottom: 1.25rem;
+  padding: 1.75rem;
+  border-radius: calc(var(--radius) + 4px);
+  color: oklch(0.97 0.01 165);
+  background:
+    radial-gradient(80% 120% at 100% 0%, oklch(0.55 0.13 170 / 0.55), transparent 60%),
+    radial-gradient(60% 90% at 0% 100%, oklch(0.5 0.1 200 / 0.45), transparent 60%),
+    linear-gradient(140deg, oklch(0.33 0.07 168), oklch(0.22 0.045 180));
+  box-shadow: 0 24px 48px -20px oklch(0.25 0.08 170 / 0.55), inset 0 1px 0 oklch(1 0 0 / 0.12);
+}
+.timer h2 {
+  font-size: 0.78rem;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: oklch(0.85 0.06 165);
+}
+.timer-question { margin: 0.5rem 0 1rem; font-size: 1.35rem; font-weight: 650; letter-spacing: -0.02em; }
+.timer-running { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 1.25rem; margin: 0.4rem 0 1.25rem; }
+.timer-job { flex-basis: 100%; margin: 0; font-size: 1.35rem; font-weight: 650; letter-spacing: -0.02em; }
+.timer-clock {
+  margin: 0;
+  font-size: clamp(2.6rem, 9vw, 3.6rem);
+  font-weight: 750;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+  color: var(--mint);
+}
+.timer-stop,
+.timer-primary {
+  min-height: 2.75rem;
+  padding: 0 1.4rem;
+  border: 0;
+  border-radius: 12px;
+  background: oklch(0.97 0.01 165);
+  color: oklch(0.28 0.06 168);
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 100ms, background 160ms var(--ease);
+}
+.timer-stop:hover:not(:disabled), .timer-primary:hover:not(:disabled) { background: var(--mint); }
+.timer-stop:active, .timer-primary:active { transform: translateY(1px); }
+.timer-starters { display: flex; flex-direction: column; align-items: flex-start; gap: 0.5rem; }
+.timer-starters small { color: oklch(0.86 0.03 165); }
+.timer-primary { text-align: left; padding: 0.7rem 1.2rem; line-height: 1.35; }
+.timer-switch { margin: 0 0 0.5rem; font-size: 0.82rem; color: oklch(0.86 0.03 165); }
+.timer-chips { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.timer-chips button {
+  min-height: 2.6rem;
+  padding: 0 1rem;
+  border: 1px solid oklch(1 0 0 / 0.2);
+  border-radius: 999px;
+  background: oklch(1 0 0 / 0.1);
+  color: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 160ms var(--ease), border-color 160ms var(--ease);
+}
+.timer-chips button:hover:not(:disabled) { background: oklch(1 0 0 / 0.2); border-color: oklch(1 0 0 / 0.35); }
+.timer-chips button:disabled { opacity: 0.6; cursor: progress; }
+.timer-chips button span { font-size: 0.7rem; margin-right: 0.2rem; color: var(--mint); }
+.timer-chips .timer-add { border-style: dashed; background: transparent; }
+.timer-new { display: flex; gap: 0.4rem; align-items: center; }
+.timer-new input {
+  height: 2.6rem;
+  width: 12rem;
+  max-width: 50vw;
+  padding: 0 0.9rem;
+  border: 1px solid oklch(1 0 0 / 0.3);
+  border-radius: 999px;
+  background: oklch(1 0 0 / 0.12);
+  color: inherit;
+}
+.timer-new input::placeholder { color: oklch(0.85 0.03 165); }
+.timer-new input:focus { outline: none; border-color: var(--mint); }
+.timer-chips .timer-new button[type='submit'] { background: oklch(0.97 0.01 165); color: oklch(0.28 0.06 168); border: 0; }
+.timer-chips .timer-cancel { min-width: 2.6rem; padding: 0; display: grid; place-items: center; }
+.timer-today { margin: 1.25rem 0 0; font-size: 0.9rem; color: oklch(0.86 0.03 165); }
+.timer-today strong { color: oklch(0.97 0.01 165); font-variant-numeric: tabular-nums; }
+
+/* ---- Tarjetas de Trabajos (misma piel que Supuestos) ---- */
+.work-card {
+  margin-bottom: 1.25rem;
+  padding: 1.5rem;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+.work-header { margin-bottom: 1.25rem; }
+.work-header h2 { font-size: 1.05rem; font-weight: 650; }
+.work-header h2::first-letter { text-transform: uppercase; }
+.work-header p { margin: 0.3rem 0 0; font-size: 0.88rem; color: var(--fg-muted); }
+
+.work-boxes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6rem; margin-bottom: 1rem; }
+
+/* Fila por cliente: nombre | horas | plata | tu hora | borrar */
+.work-rows { list-style: none; margin: 0; padding: 0; }
+.work-rows li {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) repeat(3, minmax(0, 1fr)) auto;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.85rem 0;
+  border-bottom: 1px solid var(--border);
+}
+.work-rows li:last-child { border-bottom: 0; }
+.work-row-name { display: flex; flex-direction: column; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+.work-row-name small { font-size: 0.78rem; font-weight: 450; color: var(--fg-dim); }
+.work-row-stat { display: flex; flex-direction: column; font-weight: 650; font-variant-numeric: tabular-nums; }
+.work-row-stat small {
+  font-size: 0.68rem;
+  font-weight: 650;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--fg-dim);
+}
+.work-row-rate { color: var(--accent-hover); }
+.work-row-rate.is-empty { color: var(--fg-dim); }
+.work-row-actions { display: flex; align-items: center; gap: 0.25rem; justify-content: flex-end; }
+.work-danger {
+  height: 2rem;
+  padding: 0 0.7rem;
+  border: 0;
+  border-radius: 8px;
+  background: var(--danger);
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+/* Formularios en una fila */
+.work-form {
+  display: grid;
+  gap: 0.75rem;
+  align-items: end;
+  padding-bottom: 1.25rem;
+  margin-bottom: 0.5rem;
+  border-bottom: 1px solid var(--border);
+}
+.work-form-quote { grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1fr) auto; }
+.work-form-hours { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 0.8fr) auto; }
+.work-form button {
+  height: 2.6rem;
+  padding: 0 1.25rem;
+  border: 0;
+  border-radius: 10px;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+}
+.work-form button:hover:not(:disabled) { background: var(--accent-hover); }
+.work-form button:disabled { opacity: 0.6; cursor: progress; }
+.work-card input[type='number'] { -moz-appearance: textfield; appearance: textfield; }
+.work-card input[type='number']::-webkit-inner-spin-button,
+.work-card input[type='number']::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+
+.work-list { list-style: none; margin: 0; padding: 0; }
+.work-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.8rem 0;
+  border-bottom: 1px solid var(--border);
+}
+.work-list li:last-child { border-bottom: 0; }
+
+/* Estado del presupuesto como pastilla */
+.work-status {
+  height: 2rem;
+  padding: 0 0.6rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-2);
+  font-size: 0.82rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+.work-status.is-accepted { background: oklch(0.95 0.05 85); border-color: oklch(0.82 0.09 80); color: oklch(0.45 0.1 70); }
+.work-status.is-paid { background: var(--accent-soft); border-color: oklch(0.82 0.06 160); color: var(--accent-hover); }
+.work-status:disabled { opacity: 0.6; cursor: progress; }
+
+@media (max-width: 720px) {
+  .work-form-quote, .work-form-hours { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .work-field-wide, .work-form button { grid-column: 1 / -1; }
+  .work-form-hours .planned-field:first-child { grid-column: 1 / -1; }
+}
+@media (max-width: 480px) {
+  .timer { padding: 1.25rem; border-radius: var(--radius); }
+  .work-card { padding: 1.15rem; }
+  .work-boxes { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .work-boxes > div:first-child { grid-column: 1 / -1; }
+  .work-boxes .planned-box-result { grid-column: auto; }
+  .work-boxes strong { font-size: 1.15rem; }
+  .work-rows li {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+    grid-template-areas:
+      'name name name actions'
+      'h money rate rate';
+    row-gap: 0.45rem;
+  }
+  .work-row-name { grid-area: name; }
+  .work-row-stat:nth-child(2) { grid-area: h; }
+  .work-row-stat:nth-child(3) { grid-area: money; }
+  .work-row-rate { grid-area: rate; }
+  .work-row-actions { grid-area: actions; }
+  .work-list li {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: 'desc amount' 'actions actions';
+    row-gap: 0.4rem;
+  }
+  .work-list .planned-desc { grid-area: desc; }
+  .work-list .planned-amount { grid-area: amount; align-self: start; }
+  .work-list .planned-actions { grid-area: actions; justify-content: flex-end; }
+  /* Horas: solo la cruz, entra en la misma fila */
+  .work-list-hours li { grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: 'desc amount actions'; }
+}

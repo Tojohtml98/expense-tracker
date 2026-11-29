@@ -17,7 +17,7 @@ describe('balances (cuánto tengo hoy)', () => {
   it('starts empty', async () => {
     const res = await as(A).get('/api/balances');
     expect(res.status).toBe(200);
-    expect(res.body.data).toEqual({ latest: null, spentSince: 0, estimated: null, history: [] });
+    expect(res.body.data).toEqual({ latest: null, spentSince: 0, earnedSince: 0, estimated: null, history: [] });
   });
 
   it('saves one balance per day and overwrites it the same day', async () => {

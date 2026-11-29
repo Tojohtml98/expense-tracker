@@ -58,3 +58,25 @@ export const payPlanned = (id, date) =>
 
 export const plannedFromExpense = (expenseId) =>
   request(`/planned/from-expense/${expenseId}`, { method: 'POST' });
+
+// ---- Trabajos: clientes, cronómetro, horas y presupuestos ----
+export const getWork = () => request('/work');
+
+export const createJob = (name) => request('/work/jobs', { method: 'POST', body: JSON.stringify({ name }) });
+
+export const deleteJob = (id) => request(`/work/jobs/${id}`, { method: 'DELETE' });
+
+export const startTimer = (job) => request('/work/timer/start', { method: 'POST', body: JSON.stringify({ job }) });
+
+export const stopTimer = () => request('/work/timer/stop', { method: 'POST' });
+
+export const createEntry = (entry) => request('/work/entries', { method: 'POST', body: JSON.stringify(entry) });
+
+export const deleteEntry = (id) => request(`/work/entries/${id}`, { method: 'DELETE' });
+
+export const createQuote = (quote) => request('/work/quotes', { method: 'POST', body: JSON.stringify(quote) });
+
+export const updateQuote = (id, changes) =>
+  request(`/work/quotes/${id}`, { method: 'PATCH', body: JSON.stringify(changes) });
+
+export const deleteQuote = (id) => request(`/work/quotes/${id}`, { method: 'DELETE' });

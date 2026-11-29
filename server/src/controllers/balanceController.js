@@ -1,5 +1,6 @@
 import { Balance } from '../models/Balance.js';
 import { Expense } from '../models/Expense.js';
+import { Quote } from '../models/Work.js';
 import { AppError } from '../middlewares/errorHandler.js';
 
 const HISTORY_DAYS = 30;
@@ -12,20 +13,29 @@ function parseDay(value) {
 }
 
 // Saldo estimado = último saldo cargado − gastos cargados DESPUÉS de guardarlo
-// (y con fecha de ese día en adelante). Así un gasto viejo que se carga tarde
-// no se descuenta dos veces: ya estaba reflejado en la plata que tenías.
+// (y con fecha de ese día en adelante) + presupuestos marcados cobrados después.
+// Así un gasto viejo que se carga tarde no se descuenta dos veces: ya estaba
+// reflejado en la plata que tenías.
 export const getBalance = async (req, res) => {
   const owner = req.visitorId;
   const history = await Balance.find({ owner }).sort({ date: -1 }).limit(HISTORY_DAYS).lean();
   const latest = history[0] ?? null;
 
   let spentSince = 0;
+  let earnedSince = 0;
   if (latest) {
-    const [agg] = await Expense.aggregate([
-      { $match: { owner, date: { $gte: latest.date }, createdAt: { $gt: latest.updatedAt } } },
-      { $group: { _id: null, total: { $sum: '$amount' } } },
+    const [[spent], [earned]] = await Promise.all([
+      Expense.aggregate([
+        { $match: { owner, date: { $gte: latest.date }, createdAt: { $gt: latest.updatedAt } } },
+        { $group: { _id: null, total: { $sum: '$amount' } } },
+      ]),
+      Quote.aggregate([
+        { $match: { owner, status: 'paid', paidAt: { $gt: latest.updatedAt } } },
+        { $group: { _id: null, total: { $sum: '$amount' } } },
+      ]),
     ]);
-    spentSince = agg?.total ?? 0;
+    spentSince = spent?.total ?? 0;
+    earnedSince = earned?.total ?? 0;
   }
 
   const toDto = (b) => ({ date: b.date.toISOString().slice(0, 10), amount: b.amount });
@@ -35,7 +45,8 @@ export const getBalance = async (req, res) => {
     data: {
       latest: latest && { ...toDto(latest), updatedAt: latest.updatedAt },
       spentSince,
-      estimated: latest ? latest.amount - spentSince : null,
+      earnedSince,
+      estimated: latest ? latest.amount - spentSince + earnedSince : null,
       history: history.reverse().map(toDto),
     },
   });

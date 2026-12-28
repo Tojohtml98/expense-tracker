@@ -11,6 +11,7 @@ import { DeviceLink } from './components/DeviceLink.jsx';
 import { WorkView } from './components/WorkView.jsx';
 import { useWork } from './hooks/useWork.js';
 import { currentMonth } from './constants.js';
+import { inSuite } from './api/device.js';
 import './App.css';
 
 const TODAY_FMT = new Intl.DateTimeFormat('es-AR', { weekday: 'long', day: 'numeric', month: 'long' });
@@ -86,6 +87,7 @@ function App({ justLinked = false }) {
 
   return (
     <div className="app">
+      {inSuite() && <a className="back-to-suite" href="/">← Mi mente</a>}
       <header className="app-header">
         <p className="app-date">{TODAY_FMT.format(new Date())}</p>
         <h1>{TABS.find((t) => t.id === tab).title}</h1>

@@ -1010,3 +1010,11 @@
   .front-quote-form { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .front-quote-form input:first-child { grid-column: 1 / -1; }
 }
+
+.back-to-suite {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--fg-muted);
+  text-decoration: none;
+}

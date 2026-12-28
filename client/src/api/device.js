@@ -83,8 +83,13 @@ export function applyLinkFromHash() {
   return ok;
 }
 
+// La app también vive dentro de "Mi mente", en /gastos/
+export function inSuite() {
+  return window.location.pathname.startsWith('/gastos/');
+}
+
 export function linkUrl() {
-  return `${window.location.origin}/${HASH_PREFIX}${visitorId()}`;
+  return `${window.location.origin}${inSuite() ? '/gastos/' : '/'}${HASH_PREFIX}${visitorId()}`;
 }
 
 // true si este dispositivo arrancó de cero en esta carga (sin gastos de otro lado todavía)
